@@ -1,9 +1,7 @@
 import SwiftUI
-import AppKit
 
 struct TipRowView: View {
     let tip: UsageData.UsageTip
-    @State private var copiedIndex: Int? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -17,35 +15,6 @@ struct TipRowView: View {
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-            }
-
-            if !tip.actions.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(Array(tip.actions.enumerated()), id: \.offset) { index, action in
-                        Button(action: {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(action.copyText, forType: .string)
-                            copiedIndex = index
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                                copiedIndex = nil
-                            }
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: copiedIndex == index ? "checkmark" : "doc.on.doc")
-                                    .font(.system(size: 9))
-                                Text(copiedIndex == index ? "Copied!" : "Copy → \(action.label)")
-                                    .font(.system(size: 10))
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.orange.opacity(0.15))
-                            .foregroundColor(.orange)
-                            .cornerRadius(5)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.leading, 19)
             }
         }
         .padding(.horizontal, 10)

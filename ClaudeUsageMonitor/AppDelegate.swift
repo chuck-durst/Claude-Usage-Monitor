@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Popover
 
     private func setupPopover() {
-        let rootView = ContentView()
+        let rootView = ContentView(onSignIn: { [weak self] in self?.presentLoginWindow() })
             .environmentObject(service)
             .environmentObject(updater)
         let hostingController = NSHostingController(rootView: rootView)
@@ -197,12 +197,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func togglePopover() {
         if popover.isShown {
             popover.performClose(nil)
-        } else if let button = statusItem.button {
+            return
+        }
+        guard let button = statusItem.button else { return }
+        // Refresh on open ONLY when we already have a session. Never refresh from
+        // here while signed out: it would flip `needsLogin`, pop the login window
+        // over the transient popover, and dismiss it the instant it appears.
+        if let key = service.sessionKey, !key.isEmpty {
             let age = service.usageData.map { Date().timeIntervalSince($0.lastUpdated) } ?? 999
             if age > 30 { service.refresh() }
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
         }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
     }
 
     // MARK: - Combine observers
@@ -265,14 +271,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Login window
 
     private func presentLoginWindow() {
+        // Already showing the login window? Just bring it forward — don't spawn
+        // a second one or reload it (avoids the reopen-loop on first connect).
+        if let existing = loginWindowController, existing.window?.isVisible == true {
+            existing.window?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        // Close the popover first so it doesn't fight the login window.
+        if popover.isShown { popover.performClose(nil) }
+
         if loginWindowController == nil {
             let controller = LoginWindowController()
             controller.onLoginSuccess = { [weak self] in
                 DispatchQueue.main.async {
-                    self?.loginWindowController?.close()
-                    self?.loginWindowController = nil
-                    self?.service.needsLogin = false
-                    self?.service.refresh()
+                    guard let self else { return }
+                    self.loginWindowController?.close()
+                    self.loginWindowController = nil
+                    self.service.needsLogin = false
+                    // forceRefresh clears any stuck `isLoading` so the first
+                    // post-login load always runs.
+                    self.service.forceRefresh()
                 }
             }
             loginWindowController = controller

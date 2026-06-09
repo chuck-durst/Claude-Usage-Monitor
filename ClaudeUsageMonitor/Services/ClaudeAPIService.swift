@@ -45,6 +45,15 @@ final class ClaudeAPIService: ObservableObject {
         refresh()
     }
 
+    /// Reset transient state and refresh. Used after a fresh login so a stuck
+    /// `isLoading` flag (e.g. from a racing pre-login request) can never block
+    /// the first real load.
+    func forceRefresh() {
+        isLoading = false
+        errorMessage = nil
+        refresh()
+    }
+
     func refresh() {
         guard !isLoading else { return }
         guard let key = sessionKey, !key.isEmpty else {

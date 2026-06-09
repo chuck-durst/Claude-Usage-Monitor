@@ -5,6 +5,9 @@ struct ContentView: View {
 
     @EnvironmentObject var updater: UpdateService
 
+    /// Called when the user taps "Sign in" in the signed-out state.
+    var onSignIn: (() -> Void)? = nil
+
     private var refreshIntervalLabel: String {
         let interval = UserDefaults.standard.double(forKey: "refreshInterval")
         let secs = interval > 0 ? interval : 120
@@ -86,16 +89,18 @@ struct ContentView: View {
 
     private var scrollableContent: some View {
         VStack(spacing: 16) {
-            if service.isLoading && service.usageData == nil {
-                loadingView
-            } else if let msg = service.errorMessage, service.usageData == nil {
-                errorView(msg)
-            } else {
-                if let data = service.usageData, data.isStale {
+            if service.needsLogin && service.usageData == nil {
+                signInView
+            } else if let data = service.usageData {
+                if data.isStale {
                     staleBanner
                 }
                 tipsSection
                 barsSection
+            } else if let msg = service.errorMessage {
+                errorView(msg)
+            } else {
+                loadingView
             }
         }
         .padding(16)
@@ -211,6 +216,25 @@ struct ContentView: View {
     }
 
     // MARK: - Loading / error states
+
+    private var signInView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "person.crop.circle.badge.exclamationmark")
+                .font(.system(size: 30))
+                .foregroundStyle(.orange)
+            Text("Sign in to Claude")
+                .font(.headline)
+            Text("Connect your Claude account to see your usage.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Sign in") { onSignIn?() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 36)
+    }
 
     private var loadingView: some View {
         VStack(spacing: 12) {
