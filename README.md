@@ -1,12 +1,22 @@
-# ClaudeUsageMonitor · v2.2.1
+# Claude Usage Monitor
 
 A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usage in real time — no API key needed.
 
 <img src="ClaudeUsageMonitor/Assets/AppIcon_128.png" width="128" alt="App Icon" />
 
+> ### 🍴 This is a fork
+> This project is a fork of **[theDanButuc/Claude-Usage-Monitor](https://github.com/theDanButuc/Claude-Usage-Monitor)**, the original macOS menu-bar app by [**Dan Butuc**](https://github.com/theDanButuc). All the credit for the original app goes to him — thank you! 🙏
+>
+> This fork is maintained by [**Charles Durst**](https://github.com/chuck-durst) and adds, among other things, the direct-API rewrite, the Sonnet / Claude Design / Extra usage / Daily routine bars, in-app auto-update, and a simplified popover. See the [changelog](#changelog) for details.
+
 ---
 
 ## Changelog
+
+### Unreleased
+- **Simplified popover tips** — removed the graduated tip cards (and their copy-to-clipboard buttons); the popover now shows a single "Almost out" alert when the current session is ≥ 95 % used
+- **Fixed first-launch login flow** — clicking the menu-bar icon no longer reopens the login window or flashes the popover; the popover now shows a clear "Sign in to Claude" state when signed out, and the first refresh after logging in can no longer get stuck (no more "restart the app to make it work")
+- **`Build & Install.command`** — a double-clickable file at the repo root that rebuilds the app and reveals the fresh DMG in Finder
 
 ### v2.2.1
 - **Hourly update check** — app now checks for new versions every hour in the background, not just at launch
@@ -30,16 +40,15 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 
 ## Demo
 
-<img src="screenshots/recording.gif" alt="ClaudeUsageMonitor demo" />
+<img src="screenshots/recording.gif" alt="Claude Usage Monitor demo" />
 
-<img src="screenshots/Screenshot.png" width="260" alt="ClaudeUsageMonitor popover" />
+<img src="screenshots/Screenshot.png" width="260" alt="Claude Usage Monitor popover" />
 
 ---
 
 ## Features
 
 - **Menu-bar only** — no Dock icon, stays out of your way
-- **Burn rate display** — menu bar shows estimated time left (`~45min left | 42%`) based on actual usage pace; falls back to percentage when idle
 - **Colour-coded icon** — green → orange → red as usage climbs
 - **Multi-bar dashboard** — separate horizontal bars for Current session, Weekly limits (all models), Sonnet-specific usage (Max plan), and Claude Design usage
 - **Daily routine runs** — tracks Claude Code Routine run budget per day (Pro: 5, Max: 15, Team/Enterprise: 25), shown automatically when your plan includes Routines
@@ -48,7 +57,7 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 - **Reset countdowns** — "Resets in X hr Y min" for the session window; "Resets [Day] [Time]" for weekly limits
 - **Configurable auto-refresh** — 30s / 1m / 2m / 5m / 10m, set via right-click menu
 - **Native notifications** — contextual alerts at 75%, 80%, 90%, 95%, 100% usage, on session reset, and when routine runs are running low or exhausted
-- **Smart tip banner** — in-popover tip that updates as usage climbs (75→80→90→95%)
+- **Almost-out alert** — in-popover warning when the current session is nearly exhausted (≥ 95 %)
 - **Stale data indicator** — icon turns grey and shows ⚠ if data is older than 10 minutes
 - **Right-click context menu** — quick usage info and settings without opening the popover
 - **In-app update banner** — notified when a new version is available on GitHub; checks every hour automatically
@@ -63,7 +72,7 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 
 ### Step 1 — Download
 
-Download the latest **ClaudeUsageMonitor.dmg** from the [Releases page](https://github.com/theDanButuc/Claude-Usage-Monitor/releases/latest).
+Download the latest **ClaudeUsageMonitor.dmg** from the [Releases page](https://github.com/chuck-durst/Claude-Usage-Monitor/releases/latest).
 
 ### Step 2 — Install
 
@@ -93,13 +102,6 @@ open /Applications/ClaudeUsageMonitor.app
 
 A browser window opens automatically on first run. Log in to your Claude.ai account normally. The window closes by itself when login succeeds and the app icon appears in your menu bar.
 
-### Homebrew (alternative)
-
-```bash
-brew tap theDanButuc/tap
-brew install --cask claude-usage-monitor
-```
-
 ---
 
 ## Usage
@@ -107,11 +109,11 @@ brew install --cask claude-usage-monitor
 | Element | Meaning |
 |---------|---------|
 | **Green** `12% \| 24%` | Plenty of messages left (< 50 % used) |
-| **Orange** `~45min left \| 62%` | Burn rate active — estimated time left shown |
-| **Red** `~8min left \| 91%` | Almost out — act fast |
-| **Grey** `⚠ ~45min left \| 24%` | Data is stale (last update > 10 min ago) |
+| **Orange** `62% \| 71%` | Getting close — keep an eye on it |
+| **Red** `91% \| 88%` | Almost out — act fast |
+| **Grey** `⚠ 24% \| 30%` | Data is stale (last update > 10 min ago) |
 
-The left value shows **estimated time left** (burn rate) when active, or **Current session %** when idle. The right value is always **Weekly limits %**.
+The left value is the **Current session %**, the right value is the **Weekly limits %**.
 
 **Left-click** the icon to open the popover:
 
@@ -145,7 +147,7 @@ xcode-select --install   # if not already installed
 Clone and build:
 
 ```bash
-git clone https://github.com/theDanButuc/Claude-Usage-Monitor.git
+git clone https://github.com/chuck-durst/Claude-Usage-Monitor.git
 cd Claude-Usage-Monitor
 
 bash scripts/build.sh             # native arch (arm64 or x86_64)
@@ -154,13 +156,14 @@ bash scripts/build.sh --universal # universal binary (arm64 + x86_64)
 
 Produces `dist/ClaudeUsageMonitor-vX.X.X.dmg` ready to install.
 
+> **Shortcut:** double-click **`Build & Install.command`** at the repo root to build and open the `dist/` folder in Finder in one step.
+
 ### Regenerate the app icon
 
 ```bash
 swift scripts/make_icon.swift
 # Produces /tmp/AppIcon.icns — copy to ClaudeUsageMonitor/Assets/AppIcon.icns
 ```
-
 
 ---
 
@@ -201,33 +204,31 @@ On first launch a browser window opens so you can log in to Claude.ai. The `sess
 ## Project structure
 
 ```
-ClaudeUsageMonitor/
+Claude-Usage-Monitor/
 ├── ClaudeUsageMonitor/
 │   ├── ClaudeUsageMonitorApp.swift   # @main entry point
-│   ├── AppDelegate.swift             # Status bar, popover, refresh timer
-│   ├── LoginWindowController.swift   # Full-screen login WebView
+│   ├── AppDelegate.swift             # Status bar, popover, refresh timer, login window
+│   ├── LoginWindowController.swift   # Login WebView + sessionKey extraction
 │   ├── Models/
 │   │   └── UsageData.swift           # Data model + computed helpers
 │   ├── Services/
-│   │   ├── ClaudeAPIService.swift    # URLSession-based API client (replaces WebScrapingService)
+│   │   ├── ClaudeAPIService.swift    # URLSession-based API client
 │   │   ├── NotificationService.swift # Usage threshold & reset notifications
 │   │   └── UpdateService.swift       # GitHub Releases update check
 │   ├── Views/
-│   │   ├── ContentView.swift         # Popover UI (two-bar dashboard)
+│   │   ├── ContentView.swift         # Popover UI (multi-bar dashboard)
+│   │   ├── TipRowView.swift          # Single usage-alert row
 │   │   └── CircularProgressView.swift
-│   ├── Assets/
-│   │   └── AppIcon.icns              # All 10 icon sizes
+│   ├── Assets/                       # App + menu-bar icons
 │   ├── Info.plist
 │   └── ClaudeUsageMonitor.entitlements
 ├── scripts/
-│   ├── build.sh                       # Local build + DMG script
+│   ├── build.sh                      # Local build + DMG script
 │   └── make_icon.swift               # Icon generator (Swift script)
 ├── screenshots/
-│   └── popover.png                   # App screenshot
 ├── .github/workflows/
-│   ├── release.yml                   # CI: build & publish DMG on git tag
-│   └── update-homebrew-tap.yml       # CI: update Homebrew cask after release
-├── project.yml                        # XcodeGen spec
+│   └── release.yml                   # CI: build & publish DMG on git tag
+├── Build & Install.command           # Double-click to build + open dist/
 └── .gitignore
 ```
 
@@ -243,7 +244,7 @@ ClaudeUsageMonitor/
 
 ## License
 
-MIT License. Feel free to use Claude Usage Monitor and contribute.
+MIT License — see [LICENSE](LICENSE). Original work © Dan Butuc; fork modifications © Charles Durst. Feel free to use and contribute.
 
 ---
 
@@ -251,4 +252,5 @@ MIT License. Feel free to use Claude Usage Monitor and contribute.
 
 | | |
 |---|---|
+| [![theDanButuc](https://github.com/theDanButuc.png?size=50)](https://github.com/theDanButuc) | **[Dan Butuc](https://github.com/theDanButuc)** — original author of [Claude-Usage-Monitor](https://github.com/theDanButuc/Claude-Usage-Monitor). This project is a fork of his work. Thank you! 🙏 |
 | [![DukeOfCheese](https://github.com/DukeOfCheese.png?size=50)](https://github.com/DukeOfCheese) | **[DukeOfCheese](https://github.com/DukeOfCheese)** — proposed the migration from DOM scraping to direct API calls, the Sonnet usage bar, and the extra usage bar ([PR #3](https://github.com/theDanButuc/Claude-Usage-Monitor/pull/3)). These ideas shaped v2.0.0. |

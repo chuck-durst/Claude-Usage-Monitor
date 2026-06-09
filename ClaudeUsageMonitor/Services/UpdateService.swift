@@ -11,7 +11,7 @@ final class UpdateService: ObservableObject {
     static let shared = UpdateService()
     private init() {}
 
-    private let repoAPI = "https://api.github.com/repos/theDanButuc/Claude-Usage-Monitor/releases/latest"
+    private let repoAPI = "https://api.github.com/repos/chuck-durst/Claude-Usage-Monitor/releases/latest"
 
     @Published var updateState: UpdateState = .none
 
