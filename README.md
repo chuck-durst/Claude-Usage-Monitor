@@ -14,6 +14,8 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 ## Changelog
 
 ### Unreleased
+- **Start at Login** — toggle in the right-click menu to launch the app automatically when you log in to macOS, backed by `SMAppService` (macOS 13+)
+- **Secure token storage** — the Claude `sessionKey` is now stored encrypted in the macOS Keychain instead of a plaintext `UserDefaults` plist
 - **Simplified popover tips** — removed the graduated tip cards (and their copy-to-clipboard buttons); the popover now shows a single "Almost out" alert when the current session is ≥ 95 % used
 - **Fixed first-launch login flow** — clicking the menu-bar icon no longer reopens the login window or flashes the popover; the popover now shows a clear "Sign in to Claude" state when signed out, and the first refresh after logging in can no longer get stuck (no more "restart the app to make it work")
 - **`Build & Install.command`** — a double-clickable file at the repo root that rebuilds the app and reveals the fresh DMG in Finder
@@ -63,6 +65,8 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 - **In-app update banner** — notified when a new version is available on GitHub; checks every hour automatically
 - **One-click update download** — "Update Now" downloads the DMG in-app with a progress bar; "Open & Install" opens it in Finder for drag-install (1 step)
 - **Persisted login** — you only log in once; session is reused automatically
+- **Secure token storage** — the session token is kept encrypted in the macOS Keychain, never in a plaintext preferences file
+- **Start at Login** — optional auto-launch when you sign in to macOS (toggle in the right-click menu)
 
 ---
 
@@ -132,6 +136,7 @@ The left value is the **Current session %**, the right value is the **Weekly lim
 - Current usage and reset countdown at a glance
 - **Refresh Interval** submenu — choose 30s / 1m / 2m / 5m / 10m (persisted across launches)
 - **Refresh Now** — immediate refresh
+- **Start at Login** — toggle auto-launch at macOS sign-in
 - **Quit**
 
 ---
@@ -177,11 +182,11 @@ The app calls Claude's internal REST API directly:
 - `GET /api/organizations/{org_id}/usage` — returns utilization percentages and reset timestamps for all windows (`five_hour`, `seven_day`, `seven_day_sonnet`, `seven_day_omelette`, `extra_usage`)
 - `GET /v1/code/routines/run-budget` — returns daily routine run budget (`used` / `limit`); called automatically after each usage refresh
 
-Auth is via the `sessionKey` cookie, extracted from the login WKWebView after OAuth and stored in `UserDefaults`. All subsequent requests are plain `URLSession` calls — no WKWebView or JS injection at runtime.
+Auth is via the `sessionKey` cookie, extracted from the login WKWebView after OAuth and stored in the **macOS Keychain** (encrypted at rest) — never in a plaintext `UserDefaults` plist. All subsequent requests are plain `URLSession` calls — no WKWebView or JS injection at runtime.
 
 ### Session persistence
 
-On first launch a browser window opens so you can log in to Claude.ai. The `sessionKey` cookie is extracted and stored locally. If the session expires, the login window reappears automatically.
+On first launch a browser window opens so you can log in to Claude.ai. The `sessionKey` cookie is extracted and stored in the macOS Keychain. If the session expires, the login window reappears automatically.
 
 ---
 
@@ -213,6 +218,7 @@ Claude-Usage-Monitor/
 │   │   └── UsageData.swift           # Data model + computed helpers
 │   ├── Services/
 │   │   ├── ClaudeAPIService.swift    # URLSession-based API client
+│   │   ├── KeychainStore.swift       # Keychain wrapper for the session token
 │   │   ├── NotificationService.swift # Usage threshold & reset notifications
 │   │   └── UpdateService.swift       # GitHub Releases update check
 │   ├── Views/

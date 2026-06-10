@@ -57,6 +57,8 @@ SWIFT_FLAGS=(
   -framework UserNotifications
   -framework Combine
   -framework Foundation
+  -framework ServiceManagement
+  -framework Security
 )
 
 # ── Compile ───────────────────────────────────────────────────────────────────
