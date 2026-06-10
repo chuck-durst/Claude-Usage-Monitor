@@ -13,7 +13,7 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 
 ## Changelog
 
-### Unreleased
+### v2.3.0
 - **Start at Login** — toggle in the right-click menu to launch the app automatically when you log in to macOS, backed by `SMAppService` (macOS 13+)
 - **Secure token storage** — the Claude `sessionKey` is now stored encrypted in the macOS Keychain instead of a plaintext `UserDefaults` plist
 - **Simplified popover tips** — removed the graduated tip cards (and their copy-to-clipboard buttons); the popover now shows a single "Almost out" alert when the current session is ≥ 95 % used
