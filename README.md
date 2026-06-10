@@ -174,11 +174,11 @@ The app calls Claude's internal REST API directly:
 - `GET /api/organizations/{org_id}/usage` — returns utilization percentages and reset timestamps for all windows (`five_hour`, `seven_day`, `seven_day_sonnet`, `seven_day_omelette`, `extra_usage`)
 - `GET /v1/code/routines/run-budget` — returns daily routine run budget (`used` / `limit`); called automatically after each usage refresh
 
-Auth is via the `sessionKey` cookie, extracted from the login WKWebView after OAuth and stored in `UserDefaults`. All subsequent requests are plain `URLSession` calls — no WKWebView or JS injection at runtime.
+Auth is via the `sessionKey` cookie, extracted from the login WKWebView after OAuth and stored in the **macOS Keychain** (encrypted at rest). The login WKWebView uses a non-persistent data store, so the token is never written to disk in cleartext. All subsequent requests are plain `URLSession` calls — no WKWebView or JS injection at runtime.
 
 ### Session persistence
 
-On first launch a browser window opens so you can log in to Claude.ai. The `sessionKey` cookie is extracted and stored locally. If the session expires, the login window reappears automatically.
+On first launch a browser window opens so you can log in to Claude.ai. The `sessionKey` cookie is extracted and stored in the macOS Keychain. If the session expires, the login window reappears automatically.
 
 ---
 

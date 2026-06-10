@@ -22,9 +22,12 @@ final class ClaudeAPIService: ObservableObject {
 
     // MARK: - Persisted credentials
 
+    // Session token lives in the Keychain (encrypted at rest), never in a
+    // plaintext UserDefaults plist. orgId stays in UserDefaults — it is an
+    // organization UUID, not a credential.
     var sessionKey: String? {
-        get { UserDefaults.standard.string(forKey: "claudeSessionKey") }
-        set { UserDefaults.standard.set(newValue, forKey: "claudeSessionKey") }
+        get { KeychainStore.get("claudeSessionKey") }
+        set { KeychainStore.set(newValue, for: "claudeSessionKey") }
     }
 
     private var orgId: String? {

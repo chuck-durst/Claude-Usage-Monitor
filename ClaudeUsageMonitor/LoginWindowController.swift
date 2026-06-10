@@ -34,7 +34,11 @@ final class LoginWindowController: NSWindowController, NSWindowDelegate, WKNavig
     private func setupContent() {
         guard let window else { return }
 
-        // Share the default cookie store so the session persists across app launches
+        // Persistent (default) data store. A non-persistent store does not
+        // reliably surface the HttpOnly `sessionKey` cookie via getAllCookies,
+        // which breaks extraction (onLoginSuccess never fires). The token is
+        // still moved out of the plaintext UserDefaults plist into the Keychain
+        // (see ClaudeAPIService.sessionKey) — that is the real hardening win.
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
 
