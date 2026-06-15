@@ -119,6 +119,78 @@ struct UsageData {
         return m > 0 ? "~\(h)h \(m)m left" : "~\(h)h left"
     }
 
+    // MARK: - Consumption pace (usage vs. ideal linear pace through the window)
+
+    enum PaceLevel { case under, normal, over }   // green / orange / red
+
+    struct UsagePace {
+        let level: PaceLevel
+        let projectedEndUsage: Double   // projected fraction of the limit by reset (1.0 = exactly full)
+        let summary: String             // short glanceable line for the popover
+    }
+
+    /// Fixed window lengths for the rate-limited buckets.
+    private static let sessionWindow: TimeInterval = 5 * 60 * 60        // five_hour
+    private static let weeklyWindow:  TimeInterval = 7 * 24 * 60 * 60   // seven_day
+
+    /// Pace verdict for one window: compares how much is used against how much
+    /// of the window has elapsed, then projects current usage linearly to reset.
+    /// Returns nil when the rate isn't meaningful yet (no data / too early).
+    private func pace(usage: Double, resetDate: Date?, window: TimeInterval) -> UsagePace? {
+        guard usage > 0, let resetDate else { return nil }
+        let remaining = resetDate.timeIntervalSinceNow
+        // Ignore implausible reset dates (already past, or further out than the window).
+        guard remaining > 0, remaining <= window + 60 else { return nil }
+        let elapsed = max(0.0, min(1.0, 1.0 - remaining / window))
+
+        // Absolute danger overrides pace: nearly out no matter the timing.
+        if usage >= 0.90 {
+            return UsagePace(level: .over,
+                             projectedEndUsage: max(1.0, usage),
+                             summary: "Almost out · \(Self.pct(usage)) used")
+        }
+
+        // Too early in the window for the rate to mean anything yet.
+        guard elapsed >= 0.10 else { return nil }
+
+        let projected = usage / elapsed
+        let level: PaceLevel
+        if projected > 1.05      { level = .over }
+        else if projected < 0.80 { level = .under }
+        else                     { level = .normal }
+
+        let verb: String
+        switch level {
+        case .under:  verb = "Under pace"
+        case .normal: verb = "On track"
+        case .over:   verb = "Over pace"
+        }
+        return UsagePace(level: level,
+                         projectedEndUsage: projected,
+                         summary: "\(verb) · ~\(Self.pct(projected)) by reset")
+    }
+
+    private static func pct(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
+
+    /// Pace of the current 5-hour session window.
+    var sessionPace: UsagePace? {
+        pace(usage: sessionPercentage, resetDate: resetDate, window: Self.sessionWindow)
+    }
+
+    /// Pace of the weekly (all-models) window.
+    var weeklyPace: UsagePace? {
+        pace(usage: weeklyPercentage, resetDate: weeklyResetDate, window: Self.weeklyWindow)
+    }
+
+    /// Worst pace across session + weekly — drives the menu-bar icon colour.
+    var paceLevelForIcon: PaceLevel? {
+        let levels = [sessionPace?.level, weeklyPace?.level].compactMap { $0 }
+        guard !levels.isEmpty else { return nil }
+        if levels.contains(.over)   { return .over }
+        if levels.contains(.normal) { return .normal }
+        return .under
+    }
+
     // MARK: - Reset labels
 
     var timeUntilReset: String {

@@ -13,6 +13,11 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 
 ## Changelog
 
+### Unreleased
+- **Consumption pace** — each session / weekly bar now shows whether you're *under pace*, *on track*, or *over pace* for the reset (e.g. "On track · ~70% by reset"), based on how much you've used vs. how far through the window you are
+- **Pace-coloured menu-bar icon** — the icon tints green (under) / orange (normal) / red (over) from the worst pace across the session and weekly windows (grey when data is stale)
+- **Compact menu bar** — a "Compact (icon only)" toggle in the right-click menu hides the numbers and keeps just the icon, to save space in the menu bar
+
 ### v2.3.0
 - **Start at Login** — toggle in the right-click menu to launch the app automatically when you log in to macOS, backed by `SMAppService` (macOS 13+)
 - **Secure token storage** — the Claude `sessionKey` is now stored encrypted in the macOS Keychain instead of a plaintext `UserDefaults` plist

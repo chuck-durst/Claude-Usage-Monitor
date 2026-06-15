@@ -70,13 +70,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let isStale = data?.isStale ?? false
 
+        // Tint by consumption pace: green = under, orange = normal, red = over.
+        // Stale data wins (grey) so a frozen icon never looks "healthy".
+        let tint: NSColor = isStale ? .systemGray : paceTint(data?.paceLevelForIcon)
+
+        // Bake the colour straight into the image (non-template). A template
+        // image + contentTintColor renders adaptively and turns invisible on
+        // some menu-bar appearances, so we colour the silhouette ourselves.
         if let path = Bundle.main.path(forResource: "MenuBarIcon", ofType: "png"),
-           let img = NSImage(contentsOfFile: path) {
-            img.size = NSSize(width: 16, height: 16)
-            button.image = img
+           let base = NSImage(contentsOfFile: path) {
+            base.size = NSSize(width: 16, height: 16)
+            button.image = tintedImage(base, color: tint)
+            button.contentTintColor = nil
         }
 
-        if let label = data?.menuBarLabel, !label.isEmpty {
+        // Compact mode shows the icon only — no numbers.
+        let compact = UserDefaults.standard.bool(forKey: "compactMenuBar")
+        if !compact, let label = data?.menuBarLabel, !label.isEmpty {
             button.title = isStale ? " ⚠ \(label)" : " \(label)"
         } else {
             button.title = ""
@@ -88,6 +98,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             button.toolTip = "Claude Usage Monitor"
         }
+    }
+
+    private func paceTint(_ level: UsageData.PaceLevel?) -> NSColor {
+        switch level {
+        case .under:        return .systemGreen
+        case .over:         return .systemRed
+        case .normal, nil:  return .systemOrange   // normal / no-data = the mascot's usual orange
+        }
+    }
+
+    /// Solid-`color` silhouette of `base`, using base's alpha as the mask.
+    /// Non-template so the menu bar never recolours it adaptively (which made
+    /// the icon invisible on dark menu bars).
+    private func tintedImage(_ base: NSImage, color: NSColor) -> NSImage {
+        let size = base.size
+        let result = NSImage(size: size)
+        result.lockFocus()
+        color.set()
+        let rect = NSRect(origin: .zero, size: size)
+        rect.fill()
+        base.draw(in: rect, from: .zero, operation: .destinationIn, fraction: 1.0)
+        result.unlockFocus()
+        result.isTemplate = false
+        return result
     }
 
     // MARK: - Right-click context menu
@@ -159,6 +193,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
+        // Compact menu bar — show only the icon, hide the numbers.
+        let compactItem = NSMenuItem(title: "Compact (icon only)", action: #selector(toggleCompact), keyEquivalent: "")
+        compactItem.target = self
+        compactItem.state = UserDefaults.standard.bool(forKey: "compactMenuBar") ? .on : .off
+        menu.addItem(compactItem)
+
         // Start at Login — backed by SMAppService (macOS 13+); the OS tracks the
         // registration state, so we read it live rather than persisting our own flag.
         let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleStartAtLogin), keyEquivalent: "")
@@ -186,6 +226,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func refreshNow() {
         service.refresh()
+    }
+
+    @objc private func toggleCompact() {
+        let key = "compactMenuBar"
+        UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: key), forKey: key)
+        updateIcon(data: service.usageData)
     }
 
     // MARK: - Start at Login

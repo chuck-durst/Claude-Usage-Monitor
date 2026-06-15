@@ -299,7 +299,8 @@ struct ContentView: View {
                             resetLabel: data.sessionResetLabel,
                             used: data.sessionUsed,
                             limit: data.sessionLimit,
-                            progress: data.sessionPercentage
+                            progress: data.sessionPercentage,
+                            pace: data.sessionPace
                         )
 
                         Divider()
@@ -317,7 +318,8 @@ struct ContentView: View {
                                 resetLabel: data.weeklyResetLabel,
                                 used: data.messagesUsed,
                                 limit: data.messagesLimit,
-                                progress: data.weeklyPercentage
+                                progress: data.weeklyPercentage,
+                                pace: data.weeklyPace
                             )
 
                             if data.hasSonnetData {
@@ -392,7 +394,8 @@ struct ContentView: View {
         resetLabel: String?,
         used: Int,
         limit: Int,
-        progress: Double
+        progress: Double,
+        pace: UsageData.UsagePace? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -436,6 +439,17 @@ struct ContentView: View {
                 RoundedRectangle(cornerRadius: 4)
                     .fill(Color.primary.opacity(0.10))
                     .frame(height: 8)
+            }
+
+            if let pace {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(paceColor(pace.level))
+                        .frame(width: 6, height: 6)
+                    Text(pace.summary)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -503,6 +517,14 @@ struct ContentView: View {
                 }
             }
             .frame(height: 8)
+        }
+    }
+
+    private func paceColor(_ level: UsageData.PaceLevel) -> Color {
+        switch level {
+        case .under:  return .green
+        case .normal: return .orange
+        case .over:   return .red
         }
     }
 
