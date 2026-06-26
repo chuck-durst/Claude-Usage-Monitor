@@ -13,6 +13,9 @@ A native macOS menu-bar app that tracks your [Claude.ai](https://claude.ai) usag
 
 ## Changelog
 
+### v2.4.1
+- **Log Out** — a "Log Out…" item in the right-click menu signs you out: it deletes the Keychain session token and clears the Claude WebView cookies, then reopens the sign-in window. Useful when the data stops loading because the session has expired and there was previously no way to reconnect
+
 ### v2.4.0
 - **Consumption pace** — each session / weekly bar now shows whether you're *under pace*, *on track*, or *over pace* for the reset (e.g. "On track · ~70% by reset"), based on how much you've used vs. how far through the window you are
 - **Pace-coloured menu-bar icon** — the icon tints green (under) / orange (normal) / red (over) from the worst pace across the session and weekly windows (grey when data is stale)

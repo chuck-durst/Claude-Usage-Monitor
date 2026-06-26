@@ -3,6 +3,7 @@ import SwiftUI
 import Combine
 import UserNotifications
 import ServiceManagement
+import WebKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
@@ -206,6 +207,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         loginItem.state = startAtLoginEnabled ? .on : .off
         menu.addItem(loginItem)
 
+        // Log Out — only when a session is stored. Clears the Keychain token and
+        // the WebView cookies, then re-presents the sign-in window.
+        if let key = service.sessionKey, !key.isEmpty {
+            let logoutItem = NSMenuItem(title: "Log Out…", action: #selector(logout), keyEquivalent: "")
+            logoutItem.target = self
+            menu.addItem(logoutItem)
+        }
+
         menu.addItem(.separator())
 
         menu.addItem(NSMenuItem(
@@ -232,6 +241,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let key = "compactMenuBar"
         UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: key), forKey: key)
         updateIcon(data: service.usageData)
+    }
+
+    @objc private func logout() {
+        // Clear the WebView's cookie/website data first so the login window asks
+        // for credentials again instead of silently re-using the stored session.
+        let store = WKWebsiteDataStore.default()
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        store.fetchDataRecords(ofTypes: types) { [weak self] records in
+            let claudeRecords = records.filter {
+                $0.displayName.localizedCaseInsensitiveContains("claude")
+            }
+            store.removeData(ofTypes: types, for: claudeRecords) {
+                DispatchQueue.main.async {
+                    // Clears the Keychain token + orgId and flips needsLogin → the
+                    // Combine observer presents the login window once cookies are gone.
+                    self?.service.logout()
+                    self?.updateIcon(data: nil)
+                }
+            }
+        }
     }
 
     // MARK: - Start at Login

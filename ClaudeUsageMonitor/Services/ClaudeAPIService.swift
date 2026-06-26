@@ -48,6 +48,20 @@ final class ClaudeAPIService: ObservableObject {
         refresh()
     }
 
+    /// Signs the user out: removes the Keychain session token and stored orgId,
+    /// clears in-memory data, and flips `needsLogin` so the sign-in window
+    /// reappears. Web cookies are cleared separately by the caller (AppDelegate).
+    func logout() {
+        sessionKey = nil   // KeychainStore.set(nil) deletes the item
+        orgId      = nil
+        DispatchQueue.main.async {
+            self.usageData    = nil
+            self.errorMessage = nil
+            self.isLoading    = false
+            self.needsLogin   = true
+        }
+    }
+
     /// Reset transient state and refresh. Used after a fresh login so a stuck
     /// `isLoading` flag (e.g. from a racing pre-login request) can never block
     /// the first real load.
